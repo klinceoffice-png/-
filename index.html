@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#126b63">
+<title>আমার দৈনিক খরচ</title>
+<style>
+:root{--bg:#f3f7f6;--card:#fff;--ink:#18312f;--muted:#71817e;--brand:#126b63;--line:#e3ece9;--shadow:0 10px 28px rgba(22,60,55,.07)}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,"Noto Sans Bengali",sans-serif}
+.wrap{max-width:1050px;margin:auto;padding:24px 16px 44px}.hero{background:linear-gradient(130deg,#115e59,#168477);color:white;padding:25px;border-radius:22px}.hero h1{margin:0 0 5px;font-size:clamp(25px,5vw,34px)}.hero p{margin:0;opacity:.88}
+.month-total{margin-top:16px;background:#ffffff18;border:1px solid #ffffff30;border-radius:15px;padding:14px 16px;display:flex;justify-content:space-between;align-items:center;gap:10px}.month-total span{font-size:14px;opacity:.9}.month-total strong{font-size:26px}
+.layout{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(280px,.9fr);gap:16px;margin-top:17px;align-items:start}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px;box-shadow:var(--shadow)}
+h2{font-size:18px;margin:0 0 15px}.field{margin-bottom:12px}.field label{display:block;font-size:13px;color:var(--muted);margin-bottom:6px}
+input,select{width:100%;padding:11px 12px;border:1px solid var(--line);border-radius:10px;background:#fff;color:var(--ink);font:inherit;outline:none}input:focus,select:focus{border-color:var(--brand)}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:10px}button{font:inherit;font-weight:650;border:0;border-radius:10px;padding:11px 14px;cursor:pointer}.primary{background:var(--brand);color:white;width:100%}.soft{background:#e8f2ef;color:var(--brand)}.danger{background:#fff0f0;color:#c44}
+.entries{margin-top:18px}.entries-head{display:flex;justify-content:space-between;align-items:center;gap:8px}.entries-head h2{margin:0}.muted{font-size:12px;color:var(--muted)}
+.entry{display:flex;align-items:center;gap:12px;padding:13px 0;border-bottom:1px solid var(--line)}.entry:last-child{border:0}.entry-icon{width:38px;height:38px;display:grid;place-items:center;border-radius:12px;background:#e9f3f0;font-size:18px;flex:none}.entry-name{flex:1;min-width:0;font-weight:650;overflow-wrap:anywhere}.entry-amount{font-weight:750;white-space:nowrap}.delete{background:transparent;color:#a0adaa;padding:6px}
+.empty{text-align:center;color:var(--muted);padding:25px 8px}
+.cal-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px}.cal-top h2{margin:0}.nav{display:flex;gap:6px}.nav button{padding:7px 11px;background:#edf4f2;color:var(--brand)}
+.calendar{display:grid;grid-template-columns:repeat(7,1fr);gap:5px}.weekday{text-align:center;font-size:12px;color:var(--muted);padding:6px 0}.day{min-height:49px;border-radius:10px;background:#f7faf9;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;border:1px solid transparent;color:var(--ink);padding:4px 1px;font-size:13px}.day.blank{background:transparent}.day.has{background:#e6f3ef;border-color:#c7e5dc}.day.selected{background:var(--brand);color:#fff;border-color:var(--brand)}.day small{font-size:9px;line-height:1.1;opacity:.85}.cal-legend{margin-top:12px;font-size:12px;color:var(--muted);line-height:1.5}
+.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.actions button{flex:1}
+@media(max-width:760px){.layout{grid-template-columns:1fr}.calendar-panel{grid-row:1}.wrap{padding:13px 11px 30px}.hero{padding:21px}.day{min-height:45px}}
+</style></head>
+<body><div class="wrap">
+<header class="hero">
+  <h1>আমার দৈনিক খরচের খাতা</h1>
+  <p>প্রতিদিন কোথায় কত টাকা খরচ হলো, সব এক জায়গায়।</p>
+  <div class="month-total"><span id="monthLabel">এই মাসের মোট খরচ</span><strong id="monthTotal">৳০</strong></div>
+</header>
+<main class="layout">
+<section class="panel">
+  <h2>➕ নতুন খরচ যোগ করো</h2>
+  <form id="form">
+    <div class="field"><label for="date">তারিখ</label><input id="date" type="date" required></div>
+    <div class="field"><label for="item">কিসে খরচ করেছো?</label><input id="item" maxlength="90" placeholder="যেমন: বিরিয়ানি, Benson, সিঙ্গারা" required></div>
+    <div class="row">
+      <div class="field"><label for="amount">কত টাকা?</label><input id="amount" type="number" min="1" step="1" placeholder="টাকা" required></div>
+      <div class="field"><label for="category">ধরন</label><select id="category"><option>খাবার</option><option>সিগারেট</option><option>যাতায়াত</option><option>বাজার</option><option>অন্যান্য</option></select></div>
+    </div>
+    <button class="primary" type="submit">খরচ যোগ করো</button>
+  </form>
+  <div class="entries">
+    <div class="entries-head"><h2 id="listTitle">আজকের খরচ</h2><span class="muted" id="dayTotal">মোট ৳০</span></div>
+    <div id="entries"></div>
+  </div>
+  <div class="actions"><button class="soft" id="export">CSV ডাউনলোড</button><button class="danger" id="clear">সব হিসাব মুছুন</button></div>
+</section>
+<aside class="panel calendar-panel">
+  <div class="cal-top"><h2>📅 ক্যালেন্ডার</h2><div class="nav"><button id="prev" aria-label="আগের মাস">‹</button><button id="next" aria-label="পরের মাস">›</button></div></div>
+  <div style="text-align:center;font-weight:700;margin-bottom:10px" id="calMonth"></div>
+  <div class="calendar" id="calendar"></div>
+  <div class="cal-legend">যে তারিখে খরচ আছে, সেই দিনটি সবুজ রঙে দেখাবে। তারিখে চাপ দিলে ওই দিনের খরচের তালিকা দেখা যাবে।</div>
+</aside>
+</main>
+</div>
+<script>
+const KEY='daily_expenses_calendar_v2';let data=[];try{data=JSON.parse(localStorage.getItem(KEY)||'[]');if(!Array.isArray(data))data=[]}catch(e){data=[]}
+const $=id=>document.getElementById(id),now=new Date();
+const localISO=d=>{let x=new Date(d.getTime()-d.getTimezoneOffset()*60000);return x.toISOString().slice(0,10)};
+let selected=localISO(now),viewYear=now.getFullYear(),viewMonth=now.getMonth();
+$('date').value=selected;
+const money=n=>'৳'+Number(n||0).toLocaleString('en-BD');
+const monthKey=d=>d.slice(0,7);
+const bnDate=d=>new Date(d+'T00:00:00').toLocaleDateString('bn-BD',{day:'numeric',month:'long',year:'numeric'});
+const monthLabel=(y,m)=>new Date(y,m,1).toLocaleDateString('bn-BD',{month:'long',year:'numeric'});
+const icon={খাবার:'🍛',সিগারেট:'🚬',যাতায়াত:'🚌',বাজার:'🛒',অন্যান্য:'🧾'};
+function save(){localStorage.setItem(KEY,JSON.stringify(data));render()}
+function safe(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function renderCalendar(){
+ const first=new Date(viewYear,viewMonth,1),offset=first.getDay(),days=new Date(viewYear,viewMonth+1,0).getDate();
+ $('calMonth').textContent=monthLabel(viewYear,viewMonth);
+ const totals={};data.forEach(x=>{if(monthKey(x.date)===`${viewYear}-${String(viewMonth+1).padStart(2,'0')}`)totals[Number(x.date.slice(8,10))]=(totals[Number(x.date.slice(8,10))]||0)+Number(x.amount)});
+ let out=['র','সো','ম','বু','বৃ','শু','শ']; // Sunday-first calendar
+ out=out.map(x=>`<div class="weekday">${x}</div>`).join('');
+ for(let i=0;i<offset;i++)out+='<div class="day blank"></div>';
+ for(let d=1;d<=days;d++){
+  const key=`${viewYear}-${String(viewMonth+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`,sum=totals[d]||0;
+  out+=`<button class="day ${sum?'has':''} ${selected===key?'selected':''}" data-day="${key}">${d}<small>${sum?money(sum):' '}</small></button>`;
+ }
+ $('calendar').innerHTML=out;
+}
+function renderList(){
+ const list=data.filter(x=>x.date===selected).sort((a,b)=>a.id.localeCompare(b.id));
+ const sum=list.reduce((s,x)=>s+Number(x.amount),0);
+ $('listTitle').textContent=bnDate(selected)+' — খরচ';
+ $('dayTotal').textContent='মোট '+money(sum);
+ $('entries').innerHTML=list.length?list.map(x=>`<div class="entry"><div class="entry-icon">${icon[x.category]||'🧾'}</div><div class="entry-name">${safe(x.item)}</div><div class="entry-amount">${money(x.amount)}</div><button class="delete" data-del="${x.id}" title="মুছুন">✕</button></div>`).join(''):'<div class="empty">এই দিনে কোনো খরচ যোগ করা হয়নি।</div>';
+}
+function render(){
+ const key=`${viewYear}-${String(viewMonth+1).padStart(2,'0')}`;
+ const sum=data.filter(x=>monthKey(x.date)===key).reduce((s,x)=>s+Number(x.amount),0);
+ $('monthLabel').textContent=monthLabel(viewYear,viewMonth)+' — মোট খরচ';
+ $('monthTotal').textContent=money(sum);
+ if($('bottom-total-value')){$('bottom-total-label').textContent=monthLabel(viewYear,viewMonth)+' — সর্বমোট খরচ';$('bottom-total-value').textContent=money(sum)}
+ renderCalendar();renderList();
+}
+$('form').addEventListener('submit',e=>{e.preventDefault();const amount=Number($('amount').value),date=$('date').value,item=$('item').value.trim();if(!date||!item||!Number.isFinite(amount)||amount<=0)return;
+ data.push({id:Date.now().toString()+Math.random().toString(16).slice(2),date,item,amount,category:$('category').value});
+ selected=date;const dt=new Date(date+'T00:00:00');viewYear=dt.getFullYear();viewMonth=dt.getMonth();$('item').value='';$('amount').value='';save()});
+$('calendar').addEventListener('click',e=>{const b=e.target.closest('[data-day]');if(!b)return;selected=b.dataset.day;$('date').value=selected;render()});
+$('entries').addEventListener('click',e=>{const b=e.target.closest('[data-del]');if(!b)return;if(confirm('এই খরচটি মুছে ফেলবে?')){data=data.filter(x=>x.id!==b.dataset.del);save()}});
+$('prev').onclick=()=>{viewMonth--;if(viewMonth<0){viewMonth=11;viewYear--}render()};
+$('next').onclick=()=>{viewMonth++;if(viewMonth>11){viewMonth=0;viewYear++}render()};
+$('clear').onclick=()=>{if(data.length&&confirm('সব খরচের হিসাব মুছে ফেলবে?')){data=[];save()}};
+$('export').onclick=()=>{const rows=[['তারিখ','কিসে খরচ','ধরন','টাকা'],...data.map(x=>[x.date,x.item,x.category,x.amount])];const csv='\uFEFF'+rows.map(r=>r.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(',')).join('\n');const a=document.createElement('a'),u=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));a.href=u;a.download='daily-expenses.csv';a.click();URL.revokeObjectURL(u)};
+render();
+</script>
+
+<section id="profile-panel" class="panel" style="margin-top:17px">
+  <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">
+    <div id="profile-avatar" style="width:48px;height:48px;border-radius:50%;background:#e8f2ef;color:#126b63;display:grid;place-items:center;font-size:23px">👤</div>
+    <div style="flex:1;min-width:150px">
+      <h2 style="margin:0 0 3px">আমার প্রোফাইল</h2>
+      <div id="profile-status" class="muted">Google অ্যাকাউন্ট দিয়ে লগইন করলে প্রোফাইল তৈরি হবে</div>
+    </div>
+    <button id="google-login" class="soft" type="button">Google দিয়ে লগইন</button>
+  </div>
+  <p id="auth-note" class="muted" style="margin:12px 0 0;line-height:1.6">Google লগইন ও একাধিক ডিভাইসে হিসাব Sync চালু করতে Firebase project-এর configuration লাগবে। সেটি যোগ না করা পর্যন্ত এই বাটনে লগইন হবে না; তোমার বর্তমান হিসাব এই ব্রাউজারেই থাকবে।</p>
+</section>
+<section id="bottom-total" class="panel" style="margin-top:17px;background:linear-gradient(130deg,#115e59,#168477);color:#fff;border:0">
+  <div style="font-size:14px;opacity:.9" id="bottom-total-label">এই মাসের সর্বমোট খরচ</div>
+  <div id="bottom-total-value" style="font-size:30px;font-weight:800;margin-top:4px">৳০</div>
+</section>
+
+<section id="quick-calculator" style="max-width:980px;margin:22px auto;padding:18px;border:1px solid #dce3ec;border-radius:16px;background:#fff;box-shadow:0 4px 18px rgba(20,35,60,.06);font-family:inherit;">
+  <h2 style="margin:0 0 12px;font-size:20px;color:#172033;">Calculator</h2>
+  <div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;">
+    <input id="calc-display" aria-label="Calculator display" readonly value="0" style="grid-column:1/-1;width:100%;box-sizing:border-box;padding:14px;border:1px solid #ccd5e1;border-radius:10px;text-align:right;font-size:26px;font-weight:700;background:#f7f9fc;color:#172033;">
+    <button type="button" data-calc="clear" style="padding:13px;border:0;border-radius:9px;background:#fee2e2;color:#991b1b;font-size:17px;font-weight:700;">AC</button>
+    <button type="button" data-calc="back" style="padding:13px;border:0;border-radius:9px;background:#e8eef7;font-size:17px;">⌫</button>
+    <button type="button" data-calc="%" style="padding:13px;border:0;border-radius:9px;background:#e8eef7;font-size:17px;">%</button>
+    <button type="button" data-calc="/" style="padding:13px;border:0;border-radius:9px;background:#dbeafe;color:#1d4ed8;font-size:17px;">÷</button>
+    <button type="button" data-calc="7" style="padding:13px;border:0;border-radius:9px;background:#f1f5f9;font-size:18px;">7</button>
+    <button type="button" data-calc="8" style="padding:13px;border:0;border-radius:9px;background:#f1f5f9;font-size:18px;">8</button>
+    <button type="button" data-calc="9" style="padding:13px;border:0;border-radius:9px;background:#f1f5f9;font-size:18px;">9</button>
+    <button type="button" data-calc="*" style="padding:13px;border:0;border-radius:9px;background:#dbeafe;color:#1d4ed8;font-size:17px;">×</button>
+    <button type="button" data-calc="4" style="padding:13px;border:0;border-radius:9px;background:#f1f5f9;font-size:18px;">4</button>
+    <button type="button" data-calc="5" style="padding:13px;border:0;border-radius:9px;background:#f1f5f9;font-size:18px;">5</button>
+    <button type="button" data-calc="6" style="padding:13px;border:0;border-radius:9px;background:#f1f5f9;font-size:18px;">6</button>
+    <button type="button" data-calc="-" style="padding:13px;border:0;border-radius:9px;background:#dbeafe;color:#1d4ed8;font-size:18px;">−</button>
+    <button type="button" data-calc="1" style="padding:13px;border:0;border-radius:9px;background:#f1f5f9;font-size:18px;">1</button>
+    <button type="button" data-calc="2" style="padding:13px;border:0;border-radius:9px;background:#f1f5f9;font-size:18px;">2</button>
+    <button type="button" data-calc="3" style="padding:13px;border:0;border-radius:9px;background:#f1f5f9;font-size:18px;">3</button>
+    <button type="button" data-calc="+" style="padding:13px;border:0;border-radius:9px;background:#dbeafe;color:#1d4ed8;font-size:18px;">+</button>
+    <button type="button" data-calc="0" style="grid-column:span 2;padding:13px;border:0;border-radius:9px;background:#f1f5f9;font-size:18px;">0</button>
+    <button type="button" data-calc="." style="padding:13px;border:0;border-radius:9px;background:#f1f5f9;font-size:18px;">.</button>
+    <button type="button" data-calc="=" style="padding:13px;border:0;border-radius:9px;background:#2563eb;color:white;font-size:18px;font-weight:700;">=</button>
+  </div>
+</section>
+<script>
+(() => {
+  const display = document.getElementById('calc-display');
+  const pad = document.getElementById('quick-calculator');
+  if (!display || !pad) return;
+  let expression = '';
+  let justSolved = false;
+  const render = () => { display.value = expression || '0'; };
+  const calculate = () => {
+    if (!expression || !/^[0-9+\-*/%.() ]+$/.test(expression)) return;
+    try {
+      const result = Function('"use strict"; return (' + expression + ')')();
+      if (!Number.isFinite(result)) throw new Error('Invalid');
+      expression = String(Math.round((result + Number.EPSILON) * 1e8) / 1e8);
+      justSolved = true;
+    } catch (_) {
+      expression = 'Error';
+      justSolved = true;
+    }
+    render();
+  };
+  pad.addEventListener('click', (event) => {
+    const button = event.target.closest('button[data-calc]');
+    if (!button) return;
+    const key = button.dataset.calc;
+    if (key === 'clear') { expression = ''; justSolved = false; render(); return; }
+    if (key === 'back') { expression = expression === 'Error' ? '' : expression.slice(0, -1); justSolved = false; render(); return; }
+    if (key === '=') { calculate(); return; }
+    if (expression === 'Error' || (justSolved && /[0-9.]$/.test(key))) expression = '';
+    justSolved = false;
+    expression += key;
+    render();
+  });
+})();
+</script>
+<style>
+@media (max-width:520px) {
+  #quick-calculator { margin:16px 10px !important; padding:14px !important; }
+  #quick-calculator button { padding:12px 6px !important; }
+}
+</style>
+
+</body></html>
+<script>
+document.getElementById('google-login')?.addEventListener('click',()=>{
+  alert('Google Login চালু করতে Firebase project-এর Web App configuration প্রয়োজন। Firebase থেকে config কপি করে আমাকে পাঠাও, আমি লগইন ও cloud sync যুক্ত করে দেব।');
+});
+</script>
